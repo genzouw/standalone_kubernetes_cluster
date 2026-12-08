@@ -24,4 +24,4 @@ permissions:
 
 jobs:
   shellcheck:
-    uses: genzouw/ci-workflows/.github/workflows/shellcheck.yml@ffbcd108672506d42f7633c809c1077303770e87 # v1.5.94
+    uses: genzouw/ci-workflows/.github/workflows/shellcheck.yml@dcb86f4c17e510458da0d314d10a1a1c0cba142d # v1.5.99
