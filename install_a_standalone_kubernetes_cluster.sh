@@ -7,6 +7,8 @@ set -o noclobber
 KUBERNETES_VERSION=v1.37
 KUBERNETES_APT_KEYRING=/etc/apt/keyrings/kubernetes-apt-keyring.gpg
 KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kubernetes.list
+# 実行する時期によって結果が変わらないように、flannel の版を固定する
+FLANNEL_VERSION=v0.28.11
 # 旧版のスクリプトは、廃止された apt.kubernetes.io のリポジトリをこのファイルに追加していた
 LEGACY_KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kube.list
 
@@ -81,7 +83,7 @@ sudo cp -f /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
 
 # Install flannel resource
-kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
+kubectl apply -f "https://github.com/flannel-io/flannel/releases/download/${FLANNEL_VERSION}/kube-flannel.yml"
 
 # Turn "standalone" on
 kubectl taint nodes \
