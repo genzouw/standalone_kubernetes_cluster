@@ -67,7 +67,11 @@ trap - EXIT HUP INT TERM
 # swap が有効だと kubelet が起動しないため、再起動後も無効のままになるよう /etc/fstab の swap の行もコメントアウトする
 # （元のファイルは /etc/fstab.bak に残す）
 sudo swapoff -a
-sudo sed -E -i.bak 's/^([^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]].*)?)$/#\1/' /etc/fstab
+SWAP_ENTRY_PATTERN='^[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)'
+# sed -i.bak は置換する行が無くてもバックアップを上書きするため、対象の行があるときだけ実行する
+if grep -Eq "${SWAP_ENTRY_PATTERN}" /etc/fstab; then
+  sudo sed -E -i.bak "/${SWAP_ENTRY_PATTERN}/s/^/#/" /etc/fstab
+fi
 
 sudo kubeadm init \
   --pod-network-cidr=10.244.0.0/16
