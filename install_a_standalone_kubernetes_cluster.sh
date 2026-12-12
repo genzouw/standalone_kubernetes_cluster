@@ -10,6 +10,13 @@ KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kubernetes.list
 # 旧版のスクリプトは、廃止された apt.kubernetes.io のリポジトリをこのファイルに追加していた
 LEGACY_KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kube.list
 
+# 構築済みのマシンで進むと稼働中の kubelet などが更新されうるため、何も変更しないうちに終了する
+if [ -e /etc/kubernetes/admin.conf ] || [ -e /etc/kubernetes/kubelet.conf ]; then
+  echo 'Kubernetes is already set up on this machine.' >&2
+  echo 'To build it again, run "sudo kubeadm reset" first. This destroys the current cluster.' >&2
+  exit 1
+fi
+
 # 廃止されたリポジトリが残っていると apt-get update が毎回失敗するため、最初に取り除く
 if grep -qs 'apt.kubernetes.io' "${LEGACY_KUBERNETES_APT_SOURCE}"; then
   sudo rm -f "${LEGACY_KUBERNETES_APT_SOURCE}"
@@ -37,8 +44,11 @@ sudo sysctl -p /etc/sysctl.d/k8s.conf
 
 # Install kubeadm
 sudo apt-get install -y ca-certificates curl gpg
-# kubeadm などの導入を終える前に失敗したら、追加したリポジトリを取り除いて apt-get update が通る状態に戻す
-trap 'sudo rm -f "${KUBERNETES_APT_SOURCE}"' EXIT
+# kubeadm などの導入を終える前に失敗したら、今回追加したリポジトリを取り除いて apt-get update が通る状態に戻す
+# 以前からあるリポジトリの定義は残す
+if [ ! -e "${KUBERNETES_APT_SOURCE}" ]; then
+  trap 'sudo rm -f "${KUBERNETES_APT_SOURCE}"' EXIT
+fi
 trap 'exit 1' HUP INT TERM
 sudo mkdir -p -m 755 /etc/apt/keyrings
 curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/Release.key" \
@@ -46,8 +56,11 @@ curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/Release.
 echo "deb [signed-by=${KUBERNETES_APT_KEYRING}] https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/ /" \
   | sudo tee "${KUBERNETES_APT_SOURCE}"
 sudo apt-get update -y
-sudo apt-get install -y kubeadm kubelet kubectl
-sudo apt-mark hold kubeadm kubelet kubectl
+# 3 つとも hold 済みなら導入を飛ばす。新しいパッチ版があると apt-get install は hold の変更を拒んで失敗する
+if [ "$(apt-mark showhold kubeadm kubelet kubectl | wc -l)" -ne 3 ]; then
+  sudo apt-get install -y kubeadm kubelet kubectl
+  sudo apt-mark hold kubeadm kubelet kubectl
+fi
 trap - EXIT HUP INT TERM
 
 # Initialize Kubernetes Cluster
