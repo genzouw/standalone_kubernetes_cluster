@@ -16,7 +16,7 @@ Use the `apt-get` command.
 All you have to do is run the following command:
 
 ```bash
-curl -o - "https://raw.githubusercontent.com/genzouw/standalone_kubernetes_cluster/master/install_a_standalone_kubernetes_cluster.sh" | sh -
+curl -o - "https://raw.githubusercontent.com/genzouw/standalone_kubernetes_cluster/main/install_a_standalone_kubernetes_cluster.sh" | sh -
 ```
 
 ## Usage
