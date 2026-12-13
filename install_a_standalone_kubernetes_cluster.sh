@@ -60,8 +60,11 @@ if [ ! -e "${KUBERNETES_APT_SOURCE}" ]; then
 fi
 trap 'exit 1' HUP INT TERM
 sudo mkdir -p -m 755 /etc/apt/keyrings
-curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/Release.key" \
-  | sudo gpg --batch --yes --dearmor -o "${KUBERNETES_APT_KEYRING}"
+# gpg は入力が鍵でなくても出力先を空にするため、取得と変換の両方に成功してから keyring を置き換える
+KUBERNETES_APT_KEY="$(curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/Release.key")"
+printf '%s\n' "${KUBERNETES_APT_KEY}" \
+  | sudo gpg --batch --yes --dearmor -o "${KUBERNETES_APT_KEYRING}.new"
+sudo mv -f "${KUBERNETES_APT_KEYRING}.new" "${KUBERNETES_APT_KEYRING}"
 echo "deb [signed-by=${KUBERNETES_APT_KEYRING}] https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/ /" \
   | sudo tee "${KUBERNETES_APT_SOURCE}"
 sudo apt-get update -y
