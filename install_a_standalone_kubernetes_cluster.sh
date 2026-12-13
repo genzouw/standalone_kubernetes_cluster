@@ -19,6 +19,13 @@ if [ -e /etc/kubernetes/admin.conf ] || [ -e /etc/kubernetes/kubelet.conf ]; the
   exit 1
 fi
 
+# kubelet は 1.35 以降、cgroup v1 のホストでは既定で起動しない。ホストの設定を変える前に終了する
+if [ "$(stat -fc %T /sys/fs/cgroup/)" != 'cgroup2fs' ]; then
+  echo 'This script requires cgroup v2. Kubernetes 1.35 and later do not start the kubelet on cgroup v1 by default.' >&2
+  echo 'Ubuntu 21.10 and later use cgroup v2 by default.' >&2
+  exit 1
+fi
+
 # 廃止されたリポジトリが残っていると apt-get update が毎回失敗するため、最初に取り除く
 if grep -qs 'apt.kubernetes.io' "${LEGACY_KUBERNETES_APT_SOURCE}"; then
   sudo rm -f "${LEGACY_KUBERNETES_APT_SOURCE}"
