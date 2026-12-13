@@ -66,13 +66,23 @@ fi
 trap - EXIT HUP INT TERM
 
 # Initialize Kubernetes Cluster
-# swap が有効だと kubelet が起動しないため、再起動後も無効のままになるよう /etc/fstab の swap の行もコメントアウトする
+# swap が有効だと kubelet が起動しないため、再起動後も無効のままになるよう /etc/fstab の swap の行に noauto を足す
+# 行をコメントアウトして swap の記載が無くなると、systemd が GPT の swap パーティションを自動で有効にする
 # （元のファイルは /etc/fstab.bak に残す）
 sudo swapoff -a
-SWAP_ENTRY_PATTERN='^[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)'
+SWAP_ENTRY_PREFIX='^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap'
+SWAP_ENTRY_PATTERN="${SWAP_ENTRY_PREFIX}([[:space:]]|\$)"
+NOAUTO_SWAP_ENTRY_PATTERN="${SWAP_ENTRY_PREFIX}[[:space:]]+([^[:space:]]*,)?noauto(,|[[:space:]]|\$)"
 # sed -i.bak は置換する行が無くてもバックアップを上書きするため、対象の行があるときだけ実行する
-if grep -Eq "${SWAP_ENTRY_PATTERN}" /etc/fstab; then
-  sudo sed -E -i.bak "/${SWAP_ENTRY_PATTERN}/s/^/#/" /etc/fstab
+if grep -E "${SWAP_ENTRY_PATTERN}" /etc/fstab | grep -Eqv "${NOAUTO_SWAP_ENTRY_PATTERN}"; then
+  # options 列があれば末尾に ,noauto を足し、無ければ noauto を options 列として足す
+  sudo sed -E -i.bak "/${SWAP_ENTRY_PATTERN}/{
+    /${NOAUTO_SWAP_ENTRY_PATTERN}/!{
+      s/${SWAP_ENTRY_PREFIX}[[:space:]]+[^[:space:]]+/&,noauto/
+      t
+      s/[[:space:]]*\$/ noauto/
+    }
+  }" /etc/fstab
 fi
 
 sudo kubeadm init \

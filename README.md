@@ -21,7 +21,7 @@ curl -o - "https://raw.githubusercontent.com/genzouw/standalone_kubernetes_clust
 
 ## Usage
 
-**\*This script disables swap with `sudo swapoff -a` and comments out the swap entries in `/etc/fstab`, so swap stays disabled after a reboot (the original file is saved as `/etc/fstab.bak`). If you want to keep the swap function enabled, you cannot use this script.**
+**\*This script disables swap with `sudo swapoff -a` and adds the `noauto` option to the swap entries in `/etc/fstab`, so swap stays disabled after a reboot (the original file is saved as `/etc/fstab.bak`). If you want to keep the swap function enabled, you cannot use this script.**
 
 Usage is very simple!
 Just run this shell script.
