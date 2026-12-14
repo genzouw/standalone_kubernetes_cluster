@@ -3,6 +3,9 @@
 set -o errexit
 set -o nounset
 set -o noclobber
+# ダウンロードが途中で切れても一部だけが実行されないように、本体全体を { } で囲む
+# sh は閉じ括弧まで読み終えるまで中のコマンドを実行しないため、コマンドは括弧の中に書く
+{
 
 # Install Docker
 sudo apt-get update -y
@@ -40,3 +43,4 @@ kubectl taint nodes \
 
 # Trun "service" on
 sudo systemctl enable kubelet.service
+}
