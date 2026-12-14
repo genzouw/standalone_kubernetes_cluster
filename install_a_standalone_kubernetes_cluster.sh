@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+#!/bin/sh
+# README の手順は sh（Ubuntu では dash）で実行するため、POSIX sh の範囲で書く
 set -o errexit
 set -o nounset
 set -o noclobber
