@@ -31,7 +31,7 @@ mkdir -p "$HOME/.kube"
 # シンボリックリンクはリンクのまま移し、リンク先は書き換えない
 # 退避先は mktemp で作るため、再実行しても以前の退避ファイルは残る
 if [ -e "$HOME/.kube/config" ] || [ -L "$HOME/.kube/config" ]; then
-  KUBECONFIG_BACKUP="$(mktemp "$HOME/.kube/config.bak.$(date +%Y%m%d%H%M%S).XXXXXX")"
+  KUBECONFIG_BACKUP="$(sudo mktemp "$HOME/.kube/config.bak.$(date +%Y%m%d%H%M%S).XXXXXX")"
   sudo mv -f "$HOME/.kube/config" "$KUBECONFIG_BACKUP"
   echo "The existing ${HOME}/.kube/config was saved as ${KUBECONFIG_BACKUP}"
 fi
