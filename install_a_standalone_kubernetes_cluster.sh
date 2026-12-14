@@ -64,9 +64,12 @@ sudo mkdir -p -m 755 /etc/apt/keyrings
 KUBERNETES_APT_KEY="$(curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/Release.key")"
 printf '%s\n' "${KUBERNETES_APT_KEY}" \
   | sudo gpg --batch --yes --dearmor -o "${KUBERNETES_APT_KEYRING}.new"
+# umask が厳しくても apt が keyring とリポジトリの定義を読めるように、権限を 644 にする
+sudo chmod 644 "${KUBERNETES_APT_KEYRING}.new"
 sudo mv -f "${KUBERNETES_APT_KEYRING}.new" "${KUBERNETES_APT_KEYRING}"
 echo "deb [signed-by=${KUBERNETES_APT_KEYRING}] https://pkgs.k8s.io/core:/stable:/${KUBERNETES_VERSION}/deb/ /" \
   | sudo tee "${KUBERNETES_APT_SOURCE}"
+sudo chmod 644 "${KUBERNETES_APT_SOURCE}"
 sudo apt-get update -y
 # 3 つとも hold 済みなら導入を飛ばす。新しいパッチ版があると apt-get install は hold の変更を拒んで失敗する
 if [ "$(apt-mark showhold kubeadm kubelet kubectl | wc -l)" -ne 3 ]; then
