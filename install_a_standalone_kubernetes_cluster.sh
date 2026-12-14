@@ -26,8 +26,16 @@ sudo swapoff -a
 sudo kubeadm init \
   --pod-network-cidr=10.244.0.0/16
 
-mkdir -p $HOME/.kube
-sudo cp -f /etc/kubernetes/admin.conf $HOME/.kube/config
+mkdir -p "$HOME/.kube"
+# 別のクラスタの接続設定が失われないように、既存の kubeconfig は上書きの前に退避する
+# シンボリックリンクはリンクのまま移し、リンク先は書き換えない
+# 退避先は mktemp で作るため、再実行しても以前の退避ファイルは残る
+if [ -e "$HOME/.kube/config" ] || [ -L "$HOME/.kube/config" ]; then
+  KUBECONFIG_BACKUP="$(mktemp "$HOME/.kube/config.bak.$(date +%Y%m%d%H%M%S).XXXXXX")"
+  sudo mv -f "$HOME/.kube/config" "$KUBECONFIG_BACKUP"
+  echo "The existing ${HOME}/.kube/config was saved as ${KUBECONFIG_BACKUP}"
+fi
+sudo cp -f /etc/kubernetes/admin.conf "$HOME/.kube/config"
 sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
 
 # Install flannel resource
