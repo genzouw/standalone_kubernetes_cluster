@@ -11,17 +11,20 @@ _Please contact me anytime if you have a problem or request! My information is p
 Currently only the **Ubuntu** distribution is supported.
 Use the `apt-get` command.
 
+The host must use cgroup v2, which Ubuntu 21.10 and later use by default.
+The kubelet of Kubernetes 1.35 and later does not start on cgroup v1 by default, so the script exits without changing anything on a cgroup v1 host (for example, Ubuntu 20.04).
+
 ## Installation
 
 All you have to do is run the following command:
 
 ```bash
-curl -o - "https://raw.githubusercontent.com/genzouw/standalone_kubernetes_cluster/master/install_a_standalone_kubernetes_cluster.sh" | sh -
+curl -o - "https://raw.githubusercontent.com/genzouw/standalone_kubernetes_cluster/main/install_a_standalone_kubernetes_cluster.sh" | sh -
 ```
 
 ## Usage
 
-**\*Use the `sudo swapoff -a` command to disable the swap function. If you want to keep the swap function enabled, you cannot use this script.**
+**\*This script disables swap with `sudo swapoff -a` and adds the `noauto` option to the swap entries in `/etc/fstab`, so swap stays disabled after a reboot (the original file is saved as `/etc/fstab.bak`). If you want to keep the swap function enabled, you cannot use this script.**
 
 Usage is very simple!
 Just run this shell script.
