@@ -34,7 +34,11 @@ mkdir -p "$HOME/.kube"
 # 別のクラスタの接続設定が失われないように、既存の kubeconfig は上書きの前に退避する
 # シンボリックリンクはリンクのまま移し、リンク先は書き換えない
 # 退避先は mktemp で作るため、再実行しても以前の退避ファイルは残る
-if [ -e "$HOME/.kube/config" ] || [ -L "$HOME/.kube/config" ]; then
+# 実行ユーザーが $HOME/.kube を検索できなくても見落とさないように、存在は sudo で調べる
+# sudo の失敗を「config が無い」と扱わないように、if の条件ではなく代入で実行して errexit で停止させる
+# 末尾の / は、$HOME/.kube がシンボリックリンクでも中を調べるために付ける
+KUBECONFIG_FOUND="$(sudo find "$HOME/.kube/" -maxdepth 1 -name config)"
+if [ -n "$KUBECONFIG_FOUND" ]; then
   KUBECONFIG_BACKUP="$(sudo mktemp "$HOME/.kube/config.bak.$(date +%Y%m%d%H%M%S).XXXXXX")"
   sudo mv -f "$HOME/.kube/config" "$KUBECONFIG_BACKUP"
   echo "The existing ${HOME}/.kube/config was saved as ${KUBECONFIG_BACKUP}"
