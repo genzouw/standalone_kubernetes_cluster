@@ -105,8 +105,20 @@ fi
 sudo kubeadm init \
   --pod-network-cidr=10.244.0.0/16
 
-mkdir -p $HOME/.kube
-sudo cp -f /etc/kubernetes/admin.conf $HOME/.kube/config
+mkdir -p "$HOME/.kube"
+# 別のクラスタの接続設定が失われないように、既存の kubeconfig は上書きの前に退避する
+# シンボリックリンクはリンクのまま移し、リンク先は書き換えない
+# 退避先は mktemp で作るため、再実行しても以前の退避ファイルは残る
+# 実行ユーザーが $HOME/.kube を検索できなくても見落とさないように、存在は sudo で調べる
+# sudo の失敗を「config が無い」と扱わないように、if の条件ではなく代入で実行して errexit で停止させる
+# 末尾の / は、$HOME/.kube がシンボリックリンクでも中を調べるために付ける
+KUBECONFIG_FOUND="$(sudo find "$HOME/.kube/" -maxdepth 1 -name config)"
+if [ -n "$KUBECONFIG_FOUND" ]; then
+  KUBECONFIG_BACKUP="$(sudo mktemp "$HOME/.kube/config.bak.$(date +%Y%m%d%H%M%S).XXXXXX")"
+  sudo mv -f "$HOME/.kube/config" "$KUBECONFIG_BACKUP"
+  echo "The existing ${HOME}/.kube/config was saved as ${KUBECONFIG_BACKUP}"
+fi
+sudo cp -f /etc/kubernetes/admin.conf "$HOME/.kube/config"
 sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
 
 # 環境変数 KUBECONFIG が別のファイルを指していても、以降の kubectl が作成したクラスタを操作するように固定する
