@@ -109,6 +109,9 @@ mkdir -p $HOME/.kube
 sudo cp -f /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
 
+# 環境変数 KUBECONFIG が別のファイルを指していても、以降の kubectl が作成したクラスタを操作するように固定する
+export KUBECONFIG="$HOME/.kube/config"
+
 # Install flannel resource
 kubectl apply -f "https://github.com/flannel-io/flannel/releases/download/${FLANNEL_VERSION}/kube-flannel.yml"
 
