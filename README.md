@@ -14,6 +14,10 @@ Use the `apt-get` command.
 The host must use cgroup v2, which Ubuntu 21.10 and later use by default.
 The kubelet of Kubernetes 1.35 and later does not start on cgroup v1 by default, so the script exits without changing anything on a cgroup v1 host (for example, Ubuntu 20.04).
 
+The script installs one Kubernetes minor version (`KUBERNETES_VERSION` in the script) and holds `kubeadm`, `kubelet`, and `kubectl` with `apt-mark hold`.
+If they are held at a different minor version, for example after `sudo kubeadm reset` on a host built with an older version of the script, it exits without changing anything.
+Run `sudo apt-mark unhold kubeadm kubelet kubectl` and run the script again.
+
 ## Installation
 
 All you have to do is run the following command:
