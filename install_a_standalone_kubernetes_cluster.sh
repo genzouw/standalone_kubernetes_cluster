@@ -30,6 +30,19 @@ if [ "$(stat -fc %T /sys/fs/cgroup/)" != 'cgroup2fs' ]; then
   exit 1
 fi
 
+# 3 つとも hold 済みだと後の導入を飛ばすため、hold された kubeadm の版が KUBERNETES_VERSION と違えば、旧版で構築しないように何も変更しないうちに終了する
+if [ "$(apt-mark showhold kubeadm kubelet kubectl | wc -l)" -eq 3 ]; then
+  INSTALLED_KUBEADM_VERSION="$(dpkg-query -W -f='${Version}' kubeadm)"
+  case "${INSTALLED_KUBEADM_VERSION}" in
+    "${KUBERNETES_VERSION#v}".*) ;;
+    *)
+      echo "kubeadm ${INSTALLED_KUBEADM_VERSION} is held, but this script installs ${KUBERNETES_VERSION}." >&2
+      echo 'Run "sudo apt-mark unhold kubeadm kubelet kubectl" and run this script again.' >&2
+      exit 1
+      ;;
+  esac
+fi
+
 # 廃止されたリポジトリが残っていると apt-get update が毎回失敗するため、最初に取り除く
 if grep -qs 'apt.kubernetes.io' "${LEGACY_KUBERNETES_APT_SOURCE}"; then
   sudo rm -f "${LEGACY_KUBERNETES_APT_SOURCE}"
