@@ -8,10 +8,12 @@ set -o noclobber
 {
 
 # インストールする Kubernetes のマイナー版。pkgs.k8s.io はマイナー版ごとにリポジトリが分かれている
+# Renovate（.github/renovate.json）がこの行を「変数=値」の形で読んで更新するため、クォートを付けるなど書き方を変えない
 KUBERNETES_VERSION=v1.37
 KUBERNETES_APT_KEYRING=/etc/apt/keyrings/kubernetes-apt-keyring.gpg
 KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kubernetes.list
 # 実行する時期によって結果が変わらないように、flannel の版を固定する
+# Renovate（.github/renovate.json）がこの行を「変数=値」の形で読んで更新するため、クォートを付けるなど書き方を変えない
 FLANNEL_VERSION=v0.28.11
 # 旧版のスクリプトは、廃止された apt.kubernetes.io のリポジトリをこのファイルに追加していた
 LEGACY_KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kube.list
@@ -28,6 +30,19 @@ if [ "$(stat -fc %T /sys/fs/cgroup/)" != 'cgroup2fs' ]; then
   echo 'This script requires cgroup v2. Kubernetes 1.35 and later do not start the kubelet on cgroup v1 by default.' >&2
   echo 'Ubuntu 21.10 and later use cgroup v2 by default.' >&2
   exit 1
+fi
+
+# 3 つとも hold 済みだと後の導入を飛ばすため、hold された kubeadm の版が KUBERNETES_VERSION と違えば、旧版で構築しないように何も変更しないうちに終了する
+if [ "$(apt-mark showhold kubeadm kubelet kubectl | wc -l)" -eq 3 ]; then
+  INSTALLED_KUBEADM_VERSION="$(dpkg-query -W -f='${Version}' kubeadm)"
+  case "${INSTALLED_KUBEADM_VERSION}" in
+    "${KUBERNETES_VERSION#v}".*) ;;
+    *)
+      echo "kubeadm ${INSTALLED_KUBEADM_VERSION} is held, but this script installs ${KUBERNETES_VERSION}." >&2
+      echo 'Run "sudo apt-mark unhold kubeadm kubelet kubectl" and run this script again.' >&2
+      exit 1
+      ;;
+  esac
 fi
 
 # 廃止されたリポジトリが残っていると apt-get update が毎回失敗するため、最初に取り除く

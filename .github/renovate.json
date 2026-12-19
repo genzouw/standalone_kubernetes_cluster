@@ -20,6 +20,30 @@
     "schedule": [],
     "addLabels": ["bug"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": [
+        "install_a_standalone_kubernetes_cluster.sh の KUBERNETES_VERSION（vX.Y のマイナー版だけ）を更新する。",
+        "pkgs.k8s.io はマイナー版ごとにリポジトリが分かれるため、release のタグ vX.Y.Z を extractVersion で vX.Y に丸める。",
+        "丸めた結果は現在の値と同じになるので、パッチ版の release は更新にならない。rc などの先行版はパターンに合わず除外される。"
+      ],
+      "managerFilePatterns": ["/^install_a_standalone_kubernetes_cluster\\.sh$/"],
+      "matchStrings": ["(?m)^KUBERNETES_VERSION=(?<currentValue>v\\d+\\.\\d+)$"],
+      "depNameTemplate": "kubernetes/kubernetes",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?<version>v\\d+\\.\\d+)\\.\\d+$",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "description": "install_a_standalone_kubernetes_cluster.sh の FLANNEL_VERSION（kube-flannel.yml を取得する release のタグ）を更新する。",
+      "managerFilePatterns": ["/^install_a_standalone_kubernetes_cluster\\.sh$/"],
+      "matchStrings": ["(?m)^FLANNEL_VERSION=(?<currentValue>v\\d+\\.\\d+\\.\\d+)$"],
+      "depNameTemplate": "flannel-io/flannel",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
       "description": [
