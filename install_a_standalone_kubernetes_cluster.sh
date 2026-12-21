@@ -32,6 +32,26 @@ if [ "$(stat -fc %T /sys/fs/cgroup/)" != 'cgroup2fs' ]; then
   exit 1
 fi
 
+# apt-get install はダウングレードしないため、KUBERNETES_VERSION より新しいマイナー版が導入されていると、hold の有無にかかわらずその版のまま構築が進む
+# 何も変更しないうちに終了する。ダウングレードはホストの状態によって影響が変わるため、自動では実行しない
+# dpkg-query の失敗を「導入されていない」と扱わないように、パッケージ名を指定せず全件を代入で取得して errexit で停止させる
+# 削除後に設定ファイルだけが残るパッケージ（config-files）は、導入されていないものとして扱う
+# kubectl は control plane より 1 マイナー新しい版まで使え、別の版番号を振る配布元もあるため、検査しない
+DPKG_PACKAGES="$(dpkg-query -W -f='${db:Status-Status} ${Package} ${Version}\n')"
+NEWER_PACKAGES="$(printf '%s\n' "${DPKG_PACKAGES}" \
+  | awk '$1 != "not-installed" && $1 != "config-files" && $2 ~ /^(kubeadm|kubelet)$/ { print $2, $3 }' \
+  | while read -r PACKAGE VERSION; do
+    if dpkg --compare-versions "$(printf '%s\n' "${VERSION}" | cut -d. -f1,2)" gt "${KUBERNETES_VERSION#v}"; then
+      echo "${PACKAGE} ${VERSION}"
+    fi
+  done)"
+if [ -n "${NEWER_PACKAGES}" ]; then
+  echo "This script installs ${KUBERNETES_VERSION}, but newer packages are installed:" >&2
+  echo "${NEWER_PACKAGES}" >&2
+  echo 'Run "sudo apt-get remove --allow-change-held-packages kubeadm kubelet kubectl" and run this script again.' >&2
+  exit 1
+fi
+
 # 3 つとも hold 済みだと後の導入を飛ばすため、hold された kubeadm の版が KUBERNETES_VERSION と違えば、旧版で構築しないように何も変更しないうちに終了する
 if [ "$(apt-mark showhold kubeadm kubelet kubectl | wc -l)" -eq 3 ]; then
   INSTALLED_KUBEADM_VERSION="$(dpkg-query -W -f='${Version}' kubeadm)"
