@@ -9,7 +9,7 @@ set -o noclobber
 
 # インストールする Kubernetes のマイナー版。pkgs.k8s.io はマイナー版ごとにリポジトリが分かれている
 # Renovate（.github/renovate.json）がこの行を「変数=値」の形で読んで更新するため、クォートを付けるなど書き方を変えない
-KUBERNETES_VERSION=v1.37
+KUBERNETES_VERSION=v1.38
 KUBERNETES_APT_KEYRING=/etc/apt/keyrings/kubernetes-apt-keyring.gpg
 KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kubernetes.list
 # 実行する時期によって結果が変わらないように、flannel の版を固定する
