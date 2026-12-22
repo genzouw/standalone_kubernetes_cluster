@@ -14,7 +14,7 @@ KUBERNETES_APT_KEYRING=/etc/apt/keyrings/kubernetes-apt-keyring.gpg
 KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kubernetes.list
 # 実行する時期によって結果が変わらないように、flannel の版を固定する
 # Renovate（.github/renovate.json）がこの行を「変数=値」の形で読んで更新するため、クォートを付けるなど書き方を変えない
-FLANNEL_VERSION=v0.28.11
+FLANNEL_VERSION=v0.29.0
 # 旧版のスクリプトは、廃止された apt.kubernetes.io のリポジトリをこのファイルに追加していた
 LEGACY_KUBERNETES_APT_SOURCE=/etc/apt/sources.list.d/kube.list
 
